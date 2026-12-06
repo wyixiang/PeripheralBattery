@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 namespace PeripheralBattery;
 
 internal sealed record HidDevice(string Path, ushort ProductId, ushort UsagePage, ushort Usage,
-    ushort InputLength, ushort OutputLength, byte[] OutputIds, string Name);
+    ushort InputLength, ushort OutputLength, ushort FeatureLength, byte[] OutputIds, string Name);
 
 internal static class Hid
 {
@@ -51,7 +51,7 @@ internal static class Hid
                         try { if(count>0 && HidP_GetValueCaps(1,buffer,ref count,prep)>=0) for(int k=0;k<count;k++) ids.Add(Marshal.ReadByte(buffer,k*72+2)); }
                         finally { Marshal.FreeHGlobal(buffer); }
                         var name=new byte[256]; HidD_GetProductString(handle,name,name.Length);
-                        result.Add(new(path,attributes.Product,caps.UsagePage,caps.Usage,caps.InputLength,caps.OutputLength,ids.Order().ToArray(),System.Text.Encoding.Unicode.GetString(name).TrimEnd('\0')));
+                        result.Add(new(path,attributes.Product,caps.UsagePage,caps.Usage,caps.InputLength,caps.OutputLength,caps.FeatureLength,ids.Order().ToArray(),System.Text.Encoding.Unicode.GetString(name).TrimEnd('\0')));
                     }
                     finally { HidD_FreePreparsedData(prep); }
                 }
@@ -67,6 +67,23 @@ internal static class Hid
         if(handle.IsInvalid) { var e=Marshal.GetLastWin32Error(); handle.Dispose(); throw new Win32Exception(e,"无法打开设备接口"); }
         return new FileStream(handle,FileAccess.ReadWrite,Math.Max(64,(int)device.InputLength),true);
     }
+    internal static SafeFileHandle OpenFeature(HidDevice device)
+    {
+        var handle = CreateFile(device.Path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (!handle.IsInvalid) return handle;
+        int error = Marshal.GetLastWin32Error();
+        handle.Dispose();
+        throw new Win32Exception(error, "无法打开鼠标状态接口");
+    }
+
+    [DllImport("hid.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static extern bool HidD_SetFeature(SafeFileHandle handle, [In] byte[] report, int length);
+
+    [DllImport("hid.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static extern bool HidD_GetFeature(SafeFileHandle handle, [In, Out] byte[] report, int length);
+
     [DllImport("hid.dll")] static extern void HidD_GetHidGuid(out Guid guid);
     [DllImport("hid.dll")] static extern bool HidD_GetAttributes(SafeFileHandle handle,ref Attributes attributes);
     [DllImport("hid.dll")] static extern bool HidD_GetPreparsedData(SafeFileHandle handle,out IntPtr data);

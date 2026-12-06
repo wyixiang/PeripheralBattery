@@ -16,6 +16,14 @@
 
 使用鼠标控制报告 3、通知报告 5。解析器检查命令头、清单边界、电量范围和充电状态，不把键盘响应当成鼠标电量。
 
+## Razer Viper V3 Pro
+
+在 Windows 上验证 2.4 GHz 接收器（VID `1532` / PID `00C1`），限定鼠标集合 `0001:0002` 和 91 字节 Feature 报告。交易 ID 为 `1F`，命令类为 `07`，只使用电量查询 `80` 和充电状态查询 `84`。电量字节以 255 为满量程，接收器返回原始值 0 时重试。协议依据 [Viper Tray](https://github.com/damianyoko/viper-tray#how-it-works) 和 [OpenRazer](https://github.com/openrazer/openrazer/blob/master/driver/razerchromacommon.c)。
+
+## Keychron K5 Pro
+
+实机检测 USB VID `3434`、PID `0253` 的标准键盘集合（`0001:0006`），仅据此显示 USB 供电。[键盘固件](https://github.com/Keychron/qmk_firmware/blob/bluetooth_playground/keyboards/keychron/k5_pro/k5_pro.c) 的 USB HID 命令未提供电量百分比。
+
 ## CHERRY MX 10.1
 
 根据本机已安装 CHERRY Utility Software 的只读 `HidReadPower` 实现核对，并在 MX 10.1 的屏幕上核对了实际电量。

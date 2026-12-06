@@ -1,7 +1,7 @@
 namespace PeripheralBattery;
 
 // Only successful observations become DeviceState. A null Power explicitly
-// means a USB-powered device without a battery, not a missing/failed reading.
+// means USB presence was confirmed without a reported battery percentage.
 internal sealed record DeviceState(string Name, ushort ProductId, BatteryReading? Power, DateTimeOffset UpdatedAt, string Source="ROG OMNI 接收器")
 {
     public bool IsWired => Power is null;

@@ -2,7 +2,7 @@ namespace PeripheralBattery;
 
 internal static class CherryReader
 {
-    internal static async Task<DeviceState> Read()
+    internal static async Task<DeviceState?> ReadIfPresent()
     {
         var connected=Hid.Enumerate(0x046a);
         var wired=connected.FirstOrDefault(d=>CherryDeviceSupport.IsWiredMx100(d.ProductId,d.UsagePage,d.Usage));
@@ -11,7 +11,7 @@ internal static class CherryReader
 
         // Match only the verified MX 10.1 vendor collection.
         var devices=connected.Where(d=>CherryDeviceSupport.IsMx101BatteryInterface(d.ProductId,d.UsagePage,d.Usage,d.InputLength,d.OutputLength)).ToArray();
-        if(devices.Length==0) throw new IOException("未检测到支持的 CHERRY 键盘（MX 10.0 / MX 10.1）");
+        if(devices.Length==0) return null;
         Exception? last=null;
         foreach(var device in devices)
         {

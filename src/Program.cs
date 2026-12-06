@@ -62,7 +62,9 @@ internal static class Program
                 }
             }
             catch(Exception e) { lines.Add(ExceptionDiagnostics.Describe(e)); }
-            try { lines.Add("KEYBOARD "+JsonSerializer.Serialize(CherryReader.Read().GetAwaiter().GetResult())); }
+            try { lines.Add("MOUSE "+JsonSerializer.Serialize(BatteryReader.Read().GetAwaiter().GetResult())); }
+            catch(Exception e) { lines.Add("MOUSE "+ExceptionDiagnostics.Describe(e)); }
+            try { lines.Add("KEYBOARD "+JsonSerializer.Serialize(KeyboardReader.Read().GetAwaiter().GetResult())); }
             catch(Exception e) { lines.Add("KEYBOARD "+ExceptionDiagnostics.Describe(e)); }
             File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"diagnostic.txt"),lines);
             return;

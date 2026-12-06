@@ -76,7 +76,7 @@ internal sealed class WidgetContext : IDisposable
         {
             try
             {
-                Func<Task<DeviceState>> reader=keyboard?CherryReader.Read:BatteryReader.Read;
+                Func<Task<DeviceState>> reader=keyboard?KeyboardReader.Read:BatteryReader.Read;
                 var value=await Task.Run(reader);
                 if(IsQuitting) return;
                 if(keyboard) { KeyboardState=value; KeyboardError=null; }

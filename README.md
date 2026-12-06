@@ -12,6 +12,7 @@
 
 - 鼠标、键盘横向并排，18 DIP 大字号百分比，各自保留电量条；低于或等于 20% 时显示橙色。
 - CHERRY MX 10.0 RGB 有线款以细线 USB 插头图标表示供电状态，悬停或详情显示“USB 供电”；图标适配明暗主题，不显示虚构电量或电量条。
+- Keychron K5 Pro 通过 USB 连接时显示 USB 供电。键盘的 USB 接口未提供电量百分比。
 - 每 30 秒自动刷新，也可手动刷新；两台设备分别查询和处理错误。
 - 点击卡片打开详情，查看设备型号、充电状态、数据来源及更新时间。点击窗口外自动收起，卡片继续显示。
 - 支持拖动、锁定位置、多屏选择，以及浅色／深色／跟随系统。
@@ -29,10 +30,12 @@
 | 设备 | 已验证连接与标识 |
 | --- | --- |
 | ROG 月刃2 RGB / KERIS II ORIGIN | ROG OMNI RECEIVER：`0B05:1ACE`，配对 PID `1C0E` |
+| Razer Viper V3 Pro | 2.4 GHz 接收器：`1532:00C1`，读取电量与充电状态 |
 | CHERRY MX 10.1 | USB 接口：`046A:01EF`，厂商自定义 HID 集合 |
 | CHERRY MX 10.0 RGB | USB 有线：`046A:00BB`，只检测连接，无需电池 |
+| Keychron K5 Pro | USB 有线：`3434:0253`，显示供电状态 |
 
-电量通过本地 HID 查询，不要求 Gear Link 网页或 CHERRY Utility 持续运行。MX 10.0 仅枚举设备，不发送 MX 10.1 的电量命令。两款 CHERRY 同时连接时优先显示 MX 10.0。其他 CHERRY 型号、蓝牙直连、其他 ASUS 接收器与 ASUS 有线直连尚未验证或实现。
+电量通过本地 HID 查询，不要求 Gear Link 网页或 CHERRY Utility 持续运行。鼠标优先显示能读取电量的 Razer，键盘优先显示可用的 CHERRY（MX 10.0 优先于 MX 10.1）。MX 10.0 和有线 K5 Pro 仅检测 USB 连接。其他 CHERRY 型号、蓝牙直连、其他 ASUS 接收器与 ASUS 有线直连尚未验证或实现。
 
 查询协议与实际兼容范围见 [设备协议说明](docs/protocols.md)。程序只查询状态，不修改设备配置。
 
@@ -55,7 +58,7 @@
 安装 .NET 9 SDK，在仓库根目录运行：
 
 ```powershell
-# 61 项协议、设备状态及运行日志检查，不访问硬件。
+# 协议、设备状态及运行日志检查，不访问硬件。
 dotnet run --project tests/ProtocolChecks.csproj -c Release
 
 # 17 项隔离 STA/WPF 窗口生命周期检查（Windows）。
@@ -104,7 +107,7 @@ artifacts/、work/     本地构建、备份和排查文件，已排除 Git
 
 1.3.5 起明确使用非包重定向的用户 LocalAppData。旧 Codex 包缓存中的外设设置、会话与日志仅在对应目标文件缺失时复制导入，原文件保留，不改动开机启动。`session.json` 的 `Launch` 记录真实包身份与 Job 状态，`DataLocation` 同时记录请求目录及通过实际打开文件确认的物理目录。
 
-成功状态中的 `Power: null` 和 `IsWired: true` 表示已识别的 USB 供电设备，无电池；读取失败仍由各自的错误字段表示，不会转换为 0%。
+成功状态中的 `Power: null` 和 `IsWired: true` 表示已识别 USB 供电，但没有电量百分比。读取失败由各自的错误字段表示。
 
 运行快照每 30 秒更新心跳。退出原因区分菜单退出、`--exit`、Windows 注销／关机和已捕获的未处理异常；卡片隐藏会记录全屏、用户设置、任务栏或显示器暂时不可用等原因。重复启动与命令行辅助进程不会覆盖主实例的运行快照。
 

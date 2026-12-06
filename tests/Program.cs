@@ -17,6 +17,34 @@ Reject(()=>BatteryProtocol.ParsePower(Convert.FromHexString("12070000FF0214E40F0
 Reject(()=>BatteryProtocol.ParsePower(Convert.FromHexString("120700005C0214E40F020001")),"bad charging flag");
 Reject(()=>BatteryProtocol.ParsePower(Convert.FromHexString("120700005C0214E40F")),"truncated battery");
 Reject(()=>BatteryProtocol.ParsePower(Convert.FromHexString("120100005C0214E40F000001")),"keyboard response");
+
+var razerLevel = RazerProtocol.Request(RazerProtocol.BatteryLevel);
+Check(razerLevel.Length == 91 && razerLevel[2] == 0x1f && razerLevel[7] == 7 && razerLevel[8] == 0x80 && razerLevel[89] == 0x85,
+    "Viper V3 Pro battery request");
+razerLevel[1] = 2;
+razerLevel[10] = 140;
+razerLevel[89] ^= 140;
+Check(RazerProtocol.TryReadResponse(razerLevel, RazerProtocol.BatteryLevel, out byte level) && RazerProtocol.ToPercent(level) == 55,
+    "Viper V3 Pro reports 0–255 battery units");
+Check(RazerProtocol.ToPercent(255) == 100 && RazerProtocol.ToPercent(1) == 0, "Razer battery scaling at the endpoints");
+Check(!RazerProtocol.TryReadResponse(razerLevel, RazerProtocol.ChargingStatus, out _), "Razer rejects another command's response");
+Check(!RazerProtocol.TryReadResponse(razerLevel.AsSpan(0, 90), RazerProtocol.BatteryLevel, out _), "Razer rejects truncated reports");
+razerLevel[89] ^= 1;
+Check(!RazerProtocol.TryReadResponse(razerLevel, RazerProtocol.BatteryLevel, out _), "Razer rejects a corrupted response");
+razerLevel[10] = 0;
+razerLevel[89] = 0x85;
+Check(!RazerProtocol.TryReadResponse(razerLevel, RazerProtocol.BatteryLevel, out _), "Razer receiver zero sentinel is not live battery data");
+var razerCharge = RazerProtocol.Request(RazerProtocol.ChargingStatus);
+razerCharge[1] = 2;
+Check(razerCharge[89] == 0x81 && RazerProtocol.TryReadResponse(razerCharge, RazerProtocol.ChargingStatus, out byte charging) && charging == 0,
+    "Razer accepts a valid not-charging response");
+razerCharge[10] = 1;
+razerCharge[89] ^= 1;
+Check(RazerProtocol.TryReadResponse(razerCharge, RazerProtocol.ChargingStatus, out charging) && charging == 1,
+    "Razer accepts a valid charging response");
+razerCharge[1] = 1;
+Check(!RazerProtocol.TryReadResponse(razerCharge, RazerProtocol.ChargingStatus, out _), "Razer retries a busy receiver");
+
 var cherryRequest=CherryProtocol.PowerRequest();
 Check(cherryRequest.Length==64 && cherryRequest[0]==4 && cherryRequest[3]==0x1a && cherryRequest[4]==6 && cherryRequest[5]==0 && cherryRequest[6]==0,"read only power command");
 Check(cherryRequest.Skip(3).Sum(v=>(int)v)==(cherryRequest[1]|cherryRequest[2]<<8),"CHERRY request checksum");

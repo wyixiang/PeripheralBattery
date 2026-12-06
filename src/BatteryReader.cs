@@ -4,9 +4,22 @@ internal static class BatteryReader
 {
     internal static async Task<DeviceState> Read()
     {
+        var razer = RazerReader.FindViperV3Pro();
+        Exception? razerError = null;
+        if (razer is not null)
+        {
+            try { return await RazerReader.Read(razer); }
+            catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception) { razerError = e; }
+        }
+
+        return await ReadRog(razerError);
+    }
+
+    static async Task<DeviceState> ReadRog(Exception? razerError)
+    {
         var devices=Hid.Enumerate();
         var receivers=devices.Where(d=>d.ProductId==0x1ace && d.UsagePage==0xff02 && d.Usage==1 && d.OutputIds.Contains((byte)1)).ToArray();
-        if(receivers.Length==0) throw new IOException("未检测到 ROG OMNI 接收器");
+        if(receivers.Length==0) throw razerError??new IOException("未检测到支持的鼠标接收器");
         Exception? last=null;
         foreach(var receiver in receivers)
         {

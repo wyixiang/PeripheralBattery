@@ -59,12 +59,12 @@ internal sealed class DetailsWindow : GlassWindow
         }
         header.Children.Add(WindowButton("−","收起到托盘",Dismiss,32));
         header.Children.Add(WindowButton("×","关闭详情",Close,0));
-        void Device(string label,string fallback,DeviceState? state,string? error)
+        void Device(string label,DeviceState? state,string? error)
         {
             bool live=state is not null && error is null;
             var power=state?.Power;
             var card=new C.StackPanel { Margin=new W.Thickness(0,0,0,14) }; stack.Children.Add(card);
-            card.Children.Add(new C.TextBlock { Text=label+" · "+(state?.Name??fallback),FontSize=12,Foreground=p.Muted,TextTrimming=W.TextTrimming.CharacterEllipsis });
+            card.Children.Add(new C.TextBlock { Text=state is null?label:label+" · "+state.Name,FontSize=12,Foreground=p.Muted,TextTrimming=W.TextTrimming.CharacterEllipsis });
             var row=new C.StackPanel { Orientation=C.Orientation.Horizontal,Margin=new W.Thickness(0,4,0,6) }; card.Children.Add(row);
             if(live && state!.IsWired)
             {
@@ -77,12 +77,12 @@ internal sealed class DetailsWindow : GlassWindow
             row.Children.Add(new C.TextBlock { Text=live?state!.ConnectionText:"等待连接",FontSize=12,Foreground=live?p.Accent:p.Muted,VerticalAlignment=W.VerticalAlignment.Bottom,Margin=new W.Thickness(12,0,0,8) });
             if(state?.IsWired!=true)
                 card.Children.Add(new C.ProgressBar { Minimum=0,Maximum=100,Value=live?power?.Percent??0:0,Height=5,Foreground=power?.Percent<=20?Palette.Brush("#D57832"):p.Accent,Background=p.Stroke,BorderThickness=new W.Thickness(0) });
-            card.Children.Add(new C.TextBlock { Text=error??(live && state!.IsWired?"此型号由 USB 供电，无需电池":context.Busy?"正在读取设备状态…":state is null?"正在检测设备…":"通过 "+state.Source+" 读取"),TextWrapping=W.TextWrapping.Wrap,FontSize=11,Foreground=error is null?p.Muted:Palette.Brush("#C47B31"),Margin=new W.Thickness(0,8,0,3) });
+            card.Children.Add(new C.TextBlock { Text=error??(live && state!.IsWired?state.Source:context.Busy?"正在读取设备状态…":state is null?"正在检测设备…":"通过 "+state.Source+" 读取"),TextWrapping=W.TextWrapping.Wrap,FontSize=11,Foreground=error is null?p.Muted:Palette.Brush("#C47B31"),Margin=new W.Thickness(0,8,0,3) });
             card.Children.Add(new C.TextBlock { Text=state is { } s?$"{(live?"更新于":"上次读取")} {s.UpdatedAt:HH:mm:ss}"+(!live?$" · {s.ValueText}（非实时）":""):"尚未收到有效设备状态",FontSize=11,Foreground=p.Muted });
         }
-        Device("鼠标","ROG OMNI 无线鼠标",context.State,context.Error);
+        Device("鼠标",context.State,context.Error);
         stack.Children.Add(new C.Border { Height=1,Background=p.Stroke,Margin=new W.Thickness(0,0,0,14) });
-        Device("键盘","CHERRY 键盘",context.KeyboardState,context.KeyboardError);
+        Device("键盘",context.KeyboardState,context.KeyboardError);
         stack.Children.Add(new C.TextBlock { Text="每 30 秒刷新 · 两台设备分别读取",FontSize=11,Foreground=p.Muted,Margin=new W.Thickness(0,0,0,10) });
         var buttons=new C.Grid(); buttons.ColumnDefinitions.Add(new C.ColumnDefinition()); buttons.ColumnDefinitions.Add(new C.ColumnDefinition()); stack.Children.Add(buttons);
         var refresh=Button(context.Busy?"读取中…":"刷新电量",p,()=>_=context.Refresh(),"\uE72C"); refresh.IsEnabled=!context.Busy; buttons.Children.Add(refresh);
