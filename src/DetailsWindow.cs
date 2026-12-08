@@ -57,7 +57,7 @@ internal sealed class DetailsWindow : GlassWindow
             button.Content=new C.TextBlock { Text=text,FontSize=18,HorizontalAlignment=W.HorizontalAlignment.Center,VerticalAlignment=W.VerticalAlignment.Center }; button.HorizontalAlignment=W.HorizontalAlignment.Right;
             W.Automation.AutomationProperties.SetName(button,name); return button;
         }
-        header.Children.Add(WindowButton("−","收起到托盘",Dismiss,32));
+        header.Children.Add(WindowButton("−","收起详情",Dismiss,32));
         header.Children.Add(WindowButton("×","关闭详情",Close,0));
         void Device(string label,DeviceState? state,string? error)
         {

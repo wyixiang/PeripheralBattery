@@ -18,7 +18,6 @@ internal sealed class WidgetContext : IDisposable
     internal DockWindow Dock { get; }
     DetailsWindow? details;
     System.Windows.Controls.ContextMenu? menu;
-    readonly NotifyIcon tray;
     readonly TaskbarLayerWatcher layerWatcher;
     readonly DispatcherTimer timer=new() { Interval=TimeSpan.FromSeconds(1) };
     readonly Dispatcher dispatcher=System.Windows.Application.Current.Dispatcher;
@@ -27,7 +26,6 @@ internal sealed class WidgetContext : IDisposable
     int tick;
     volatile bool disposed,stopping;
     bool? lastTheme;
-    int lastIcon=-1000;
     internal WidgetContext(bool inspectUi=false)
     {
         InspectUi=inspectUi;
@@ -37,8 +35,6 @@ internal sealed class WidgetContext : IDisposable
             if(IsQuitting) return;
             try { Dock.DockToTaskbar(); } catch(Exception e) { Log(e); }
         });
-        tray=new NotifyIcon { Visible=true,Text="外设电量 · 正在读取",Icon=TrayIconRenderer.Create(null,false,IsDark) };
-        tray.MouseClick+=(_,e)=> { if(e.Button==MouseButtons.Right) ShowMenu(); else if(e.Button==MouseButtons.Left) ShowDetails(); };
         foreach(var name in new[]{"Show","Menu","Exit"})
         {
             var signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\PeripheralBattery."+name); events.Add(signal);
@@ -111,19 +107,6 @@ internal sealed class WidgetContext : IDisposable
         if(IsQuitting) return;
         Dock.Repaint();
         if(details is { IsDisposed:false }) details.Repaint();
-        string Summary(string label,DeviceState? state,string? error)=>error is not null?$"{label} —":state is not null?$"{label} {state.ValueText}"+(state.Power?.Charging==true?"（充电中）":""):$"{label} 读取中";
-        var tooltip=Summary("鼠标",State,Error)+" · "+Summary("键盘",KeyboardState,KeyboardError)+"\n电池图标：鼠标电量";
-        tray.Text=tooltip[..Math.Min(63,tooltip.Length)];
-        bool live=Error is null && State is not null;
-        int? percent=live?State!.Power?.Percent:null;
-        bool charging=live && State!.Power?.Charging==true;
-        var iconKey=(percent??-1)+(charging?200:0)+(IsDark?1000:0);
-        if(lastIcon!=iconKey)
-        {
-            lastIcon=iconKey;
-            var icon=TrayIconRenderer.Create(percent,charging,IsDark);
-            var previous=tray.Icon; tray.Icon=icon; previous?.Dispose();
-        }
     }
     internal void ShowDetails()
     {
@@ -174,13 +157,12 @@ internal sealed class WidgetContext : IDisposable
     public void Dispose()
     {
         if(disposed) return; BeginStopping(); disposed=true;
-        Program.History?.Note("disposing","清理计时器、托盘和窗口");
+        Program.History?.Note("disposing","清理计时器和窗口");
         timer.Stop();
         layerWatcher.Dispose();
         SystemEvents.DisplaySettingsChanged-=DisplaysChanged; SystemEvents.PowerModeChanged-=PowerChanged;
         foreach(var wait in waits) wait.Unregister(null);
         foreach(var signal in events) signal.Dispose();
-        var icon=tray.Icon; tray.Visible=false; tray.Dispose(); icon?.Dispose();
         if(menu is not null) menu.IsOpen=false;
         if(details is { IsDisposed:false }) details.Close();
         if(!Dock.IsDisposed) Dock.Close();
