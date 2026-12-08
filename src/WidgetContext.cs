@@ -13,6 +13,8 @@ internal sealed class WidgetContext : IDisposable
     internal DeviceState? KeyboardState;
     internal string? KeyboardError;
     internal bool Busy;
+    internal ChargingEstimate? MouseCharge;
+    readonly ChargingEstimator chargeEstimator;
     internal bool IsQuitting => stopping || disposed || !UiDispatch.Available(dispatcher);
     internal bool IsDark => Settings.Theme=="dark" || Settings.Theme=="system" && SystemTheme.IsDark;
     internal DockWindow Dock { get; }
@@ -29,6 +31,7 @@ internal sealed class WidgetContext : IDisposable
     internal WidgetContext(bool inspectUi=false)
     {
         InspectUi=inspectUi;
+        chargeEstimator=ChargeHistoryStore.Load(Preferences.Folder,Settings.ChargingEstimate,DateTimeOffset.Now,ChargeHistoryError);
         Dock=new(this);
         layerWatcher=new(System.Windows.Application.Current.Dispatcher,()=>
         {
@@ -76,13 +79,20 @@ internal sealed class WidgetContext : IDisposable
                 var value=await Task.Run(reader);
                 if(IsQuitting) return;
                 if(keyboard) { KeyboardState=value; KeyboardError=null; }
-                else { State=value; Error=null; }
+                else
+                {
+                    State=value; Error=null;
+                    MouseCharge=value.Power is { } power?chargeEstimator.Observe(new(value.ProductId,value.Source,value.UpdatedAt,power.Percent,power.Charging)):null;
+                    if(value.Power is null) chargeEstimator.Reset();
+                    ChargeHistoryStore.Save(Preferences.Folder,chargeEstimator,ChargeHistoryError);
+                }
             }
             catch(Exception e)
             {
                 if(IsQuitting) return;
                 string error=e is OperationCanceledException?(keyboard?"键盘":"鼠标")+"休眠、离线或接口忙碌":e.Message;
-                if(keyboard) KeyboardError=error; else Error=error;
+                if(keyboard) KeyboardError=error;
+                else { Error=error; MouseCharge=null; chargeEstimator.Reset(); ChargeHistoryStore.Save(Preferences.Folder,chargeEstimator,ChargeHistoryError); }
                 Log(e);
             }
         }
@@ -96,7 +106,7 @@ internal sealed class WidgetContext : IDisposable
                 try
                 {
                     Directory.CreateDirectory(Preferences.Folder);
-                    File.WriteAllText(Path.Combine(Preferences.Folder,"status.json"),JsonSerializer.Serialize(new { State,Error,KeyboardState,KeyboardError,Busy,Time=DateTimeOffset.Now },new JsonSerializerOptions { WriteIndented=true }));
+                    File.WriteAllText(Path.Combine(Preferences.Folder,"status.json"),JsonSerializer.Serialize(new { State,Error,KeyboardState,KeyboardError,MouseCharge,Busy,Time=DateTimeOffset.Now },new JsonSerializerOptions { WriteIndented=true }));
                 }
                 catch(IOException) { }
             }
@@ -108,6 +118,7 @@ internal sealed class WidgetContext : IDisposable
         Dock.Repaint();
         if(details is { IsDisposed:false }) details.Repaint();
     }
+    static void ChargeHistoryError(Exception error)=>Program.History?.Note("charging-history-error","充电记录不可用，继续使用本次实时数据",error);
     internal void ShowDetails()
     {
         if(IsQuitting) return;

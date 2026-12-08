@@ -21,6 +21,8 @@ startup-error.txt
 startup-error.txt.tmp
 preferences.json
 status.json
+charging-history.json
+charging-history.json.tmp
 session.json
 session.json.tmp
 previous-session.json

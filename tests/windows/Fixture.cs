@@ -12,15 +12,16 @@ internal sealed class TestPreferences
 }
 internal sealed class WidgetContext
 {
-    internal bool IsDark=>false;
+    internal bool IsDark { get; set; }
     internal bool InspectUi { get; set; }
     internal bool IsQuitting;
     internal bool Busy=>false;
     internal TestPreferences Settings=new();
     internal DockWindow Dock=null!;
-    internal DeviceState? State=>null;
-    internal string? Error=>null;
-    internal DeviceState? KeyboardState=>null;
+    internal DeviceState? State { get; set; }
+    internal ChargingEstimate? MouseCharge { get; set; }
+    internal string? Error { get; set; }
+    internal DeviceState? KeyboardState { get; set; }
     internal string? KeyboardError=>null;
     internal void ShowDetails() { }
     internal void ShowMenu() { }

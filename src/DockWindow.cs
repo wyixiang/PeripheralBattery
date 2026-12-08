@@ -92,21 +92,28 @@ internal sealed class DockWindow : GlassWindow
             var body=new C.Grid(); C.Grid.SetColumn(body,1); section.Children.Add(body);
             body.RowDefinitions.Add(new C.RowDefinition { Height=new W.GridLength(22) }); body.RowDefinitions.Add(new C.RowDefinition { Height=new W.GridLength(4) });
             var row=new C.Grid(); body.Children.Add(row);
-            row.Children.Add(new C.TextBlock { Text=live && power?.Charging==true?label+"·充电":label,FontSize=11,Foreground=p.Muted,VerticalAlignment=W.VerticalAlignment.Center });
+            row.ColumnDefinitions.Add(new C.ColumnDefinition()); row.ColumnDefinitions.Add(new C.ColumnDefinition { Width=W.GridLength.Auto });
+            var charge=live && !keyboard?context.MouseCharge:null;
+            row.Children.Add(new C.TextBlock { Text=charge?.CompactText??(live && power?.Charging==true?label+"·充电":label),FontSize=11,Foreground=charge is not null?p.Accent:p.Muted,Margin=new W.Thickness(0,0,5,0),TextTrimming=W.TextTrimming.CharacterEllipsis,VerticalAlignment=W.VerticalAlignment.Center });
             if(live && state!.IsWired)
             {
                 var plug=UsbPowerIcon.Create(p.Text,22);
                 plug.HorizontalAlignment=W.HorizontalAlignment.Right;
+                C.Grid.SetColumn(plug,1);
                 row.Children.Add(plug);
             }
             else
-                row.Children.Add(new C.TextBlock { Text=live?state!.ValueText:"—",FontFamily=new M.FontFamily("Segoe UI"),FontSize=18,FontWeight=W.FontWeights.SemiBold,Foreground=live?p.Text:p.Muted,HorizontalAlignment=W.HorizontalAlignment.Right,VerticalAlignment=W.VerticalAlignment.Center });
+            {
+                var value=new C.TextBlock { Text=live?state!.ValueText:"—",FontFamily=new M.FontFamily("Segoe UI"),FontSize=18,FontWeight=W.FontWeights.SemiBold,Foreground=live?p.Text:p.Muted,HorizontalAlignment=W.HorizontalAlignment.Right,VerticalAlignment=W.VerticalAlignment.Center };
+                C.Grid.SetColumn(value,1); row.Children.Add(value);
+            }
             if(state?.IsWired!=true)
             {
                 var track=new C.Border { Background=p.Stroke,CornerRadius=new W.CornerRadius(2) }; C.Grid.SetRow(track,1); body.Children.Add(track);
                 track.Child=new C.Border { Background=accent,CornerRadius=new W.CornerRadius(2),Width=live && power is not null?112*power.Percent/100.0:0,HorizontalAlignment=W.HorizontalAlignment.Left };
             }
             string description=live?$"{state!.Name} · {state.ValueText} · {state.ConnectionText}\n更新于 {state.UpdatedAt:HH:mm:ss}":$"{state?.Name??label} · {error??"正在读取…"}";
+            if(charge is not null) description+="\n"+charge.Description;
             tooltips.Add(description);
         }
         Device(0,"鼠标",context.State,context.Error,false);

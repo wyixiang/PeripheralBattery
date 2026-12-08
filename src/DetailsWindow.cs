@@ -59,7 +59,7 @@ internal sealed class DetailsWindow : GlassWindow
         }
         header.Children.Add(WindowButton("−","收起详情",Dismiss,32));
         header.Children.Add(WindowButton("×","关闭详情",Close,0));
-        void Device(string label,DeviceState? state,string? error)
+        void Device(string label,DeviceState? state,string? error,ChargingEstimate? estimate=null)
         {
             bool live=state is not null && error is null;
             var power=state?.Power;
@@ -79,8 +79,10 @@ internal sealed class DetailsWindow : GlassWindow
                 card.Children.Add(new C.ProgressBar { Minimum=0,Maximum=100,Value=live?power?.Percent??0:0,Height=5,Foreground=power?.Percent<=20?Palette.Brush("#D57832"):p.Accent,Background=p.Stroke,BorderThickness=new W.Thickness(0) });
             card.Children.Add(new C.TextBlock { Text=error??(live && state!.IsWired?state.Source:context.Busy?"正在读取设备状态…":state is null?"正在检测设备…":"通过 "+state.Source+" 读取"),TextWrapping=W.TextWrapping.Wrap,FontSize=11,Foreground=error is null?p.Muted:Palette.Brush("#C47B31"),Margin=new W.Thickness(0,8,0,3) });
             card.Children.Add(new C.TextBlock { Text=state is { } s?$"{(live?"更新于":"上次读取")} {s.UpdatedAt:HH:mm:ss}"+(!live?$" · {s.ValueText}（非实时）":""):"尚未收到有效设备状态",FontSize=11,Foreground=p.Muted });
+            if(live && estimate is not null)
+                card.Children.Add(new C.TextBlock { Text=estimate.Description,FontSize=12,Foreground=p.Accent,TextWrapping=W.TextWrapping.Wrap,Margin=new W.Thickness(0,7,0,0) });
         }
-        Device("鼠标",context.State,context.Error);
+        Device("鼠标",context.State,context.Error,context.MouseCharge);
         stack.Children.Add(new C.Border { Height=1,Background=p.Stroke,Margin=new W.Thickness(0,0,0,14) });
         Device("键盘",context.KeyboardState,context.KeyboardError);
         stack.Children.Add(new C.TextBlock { Text="每 30 秒刷新 · 两台设备分别读取",FontSize=11,Foreground=p.Muted,Margin=new W.Thickness(0,0,0,10) });

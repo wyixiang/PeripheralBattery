@@ -151,4 +151,5 @@ try
     Check(Events().Contains("previous-exit-unverified"),"an old exited label without completion evidence is not silently accepted as normal");
 }
 finally { foreach(var file in Directory.EnumerateFiles(journalFolder)) File.Delete(file); Directory.Delete(journalFolder); }
-Console.WriteLine($"PASS: {checks} protocol, device-state and lifecycle checks");
+ChargingChecks.Run(Check);
+Console.WriteLine($"PASS: {checks} protocol, device-state, lifecycle and charging checks");

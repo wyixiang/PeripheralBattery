@@ -19,8 +19,9 @@ internal static class Program
         var key=new I.KeyEventArgs(I.Keyboard.PrimaryDevice,W.PresentationSource.FromVisual(window),0,I.Key.Escape) { RoutedEvent=I.Keyboard.PreviewKeyDownEvent };
         window.RaiseEvent(key); return key;
     }
-    [STAThread] static void Main()
+    [STAThread] static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--render-previews") { ChargingPreview.Render(args[1]); return; }
         var app=new W.Application { ShutdownMode=W.ShutdownMode.OnExplicitShutdown };
         bool asyncComplete=false,wpfContext=false; int before=0,after=0;
         UiDispatch.Post(app.Dispatcher,()=>true,async ()=> { before=Environment.CurrentManagedThreadId; wpfContext=SynchronizationContext.Current is DispatcherSynchronizationContext; await Task.Run(()=>Thread.Sleep(20)); after=Environment.CurrentManagedThreadId; asyncComplete=true; });
