@@ -32,6 +32,11 @@ internal static class Program
         var dock=new DockWindow(context) { Left=-20000,Top=-20000 };
         context.Dock=dock;
         Check(dock.Handle==IntPtr.Zero,"reading Handle never creates a native window");
+        var batteryWidth=dock.Width;
+        context.KeyboardState=new("USB keyboard",2,null,DateTimeOffset.Now,"USB"); dock.Repaint();
+        Check(dock.Width<batteryWidth && dock.Width==dock.CardWidth,"wired keyboard compacts the card and shares its width with taskbar positioning");
+        context.KeyboardState=new("Wireless keyboard",2,new(100,false,0),DateTimeOffset.Now,"HID"); dock.Repaint();
+        Check(dock.Width==batteryWidth,"switching back to a battery keyboard restores space for the percentage and bar");
         dock.Show();
         var originalHandle=dock.Handle;
         Check(originalHandle!=IntPtr.Zero && !dock.ShowInTaskbar,"card has a handle but no independent taskbar button even in inspect mode");

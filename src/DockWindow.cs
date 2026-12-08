@@ -12,6 +12,9 @@ internal sealed class DockWindow : GlassWindow
     Point? press;
     int startOffset;
     bool dragged;
+    const double BatterySectionWidth=136,WiredSectionWidth=76,DividerWidth=24,HorizontalPadding=11;
+    static double SectionWidth(DeviceState? state)=>state?.IsWired==true?WiredSectionWidth:BatterySectionWidth;
+    internal double CardWidth=>SectionWidth(context.State)+SectionWidth(context.KeyboardState)+DividerWidth+2*HorizontalPadding+2;
     internal string? MonitorDevice { get; private set; }
     internal bool CanRestore => !context.IsQuitting && CanUse;
     // Never create/recreate a handle from a timer, delayed restore or after Close.
@@ -20,7 +23,7 @@ internal sealed class DockWindow : GlassWindow
     internal DockWindow(WidgetContext context):base(context.IsDark)
     {
         this.context=context;
-        Title="外设电量"; Width=320; Height=40; ShowActivated=false; ShowInTaskbar=false;
+        Title="外设电量"; Width=CardWidth; Height=40; ShowActivated=false; ShowInTaskbar=false;
         Surface.CornerRadius=new W.CornerRadius(9);
         SourceInitialized+=(_,_)=>Native.SetWindowLongPtr(Handle,-20,new IntPtr(Native.GetWindowLongPtr(Handle,-20).ToInt64()|0x08000000L));
         MouseLeftButtonDown+=(_,e)=> { press=System.Windows.Forms.Cursor.Position; startOffset=context.Settings.Offset; dragged=false; CaptureMouse(); e.Handled=true; };
@@ -65,10 +68,12 @@ internal sealed class DockWindow : GlassWindow
     internal void Repaint()
     {
         if(!CanRestore) return;
+        bool resized=Width!=CardWidth;
+        Width=CardWidth;
         var p=new Palette(context.IsDark); UpdateBackdrop(context.IsDark);
         Surface.Background=Palette.Brush(context.IsDark?"#C8262C33":"#C8F8FAFC"); Surface.BorderBrush=p.Stroke;
-        var grid=new C.Grid { Margin=new W.Thickness(11,4,11,4),Cursor=I.Cursors.Hand };
-        foreach(var width in new[]{136,24,136}) grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width=new W.GridLength(width) });
+        var grid=new C.Grid { Margin=new W.Thickness(HorizontalPadding,4,HorizontalPadding,4),Cursor=I.Cursors.Hand };
+        foreach(var width in new[]{SectionWidth(context.State),DividerWidth,SectionWidth(context.KeyboardState)}) grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width=new W.GridLength(width) });
         var tooltips=new List<string>();
         void Device(int column,string label,DeviceState? state,string? error,bool keyboard)
         {
@@ -90,7 +95,9 @@ internal sealed class DockWindow : GlassWindow
             }
             section.Children.Add(symbol);
             var body=new C.Grid(); C.Grid.SetColumn(body,1); section.Children.Add(body);
-            body.RowDefinitions.Add(new C.RowDefinition { Height=new W.GridLength(22) }); body.RowDefinitions.Add(new C.RowDefinition { Height=new W.GridLength(4) });
+            body.RowDefinitions.Add(new C.RowDefinition { Height=new W.GridLength(22) });
+            if(state?.IsWired==true) body.VerticalAlignment=W.VerticalAlignment.Center;
+            else body.RowDefinitions.Add(new C.RowDefinition { Height=new W.GridLength(4) });
             var row=new C.Grid(); body.Children.Add(row);
             row.ColumnDefinitions.Add(new C.ColumnDefinition()); row.ColumnDefinitions.Add(new C.ColumnDefinition { Width=W.GridLength.Auto });
             var charge=live && !keyboard?context.MouseCharge:null;
@@ -123,6 +130,7 @@ internal sealed class DockWindow : GlassWindow
         ToolTip=string.Join("\n\n",tooltips)+"\n\n剩余电量 · 单击详情 · 右键设置 · 拖动调整位置";
         Surface.Child=grid;
         System.Windows.Automation.AutomationProperties.SetName(this,string.Join("；",tooltips.Select(t=>t.Split('\n')[0])));
+        if(resized && Handle!=IntPtr.Zero) DockToTaskbar();
     }
     internal void DockToTaskbar()
     {
@@ -139,7 +147,7 @@ internal sealed class DockWindow : GlassWindow
         if(taskbar==IntPtr.Zero || !Native.GetWindowRect(taskbar,out var r)) { Program.History?.CardState("taskbar-not-found"); Hide(); return; }
         var screen=display.Screen.Bounds;
         var scale=Math.Max(96,Native.GetDpiForWindow(taskbar))/96.0;
-        int width=(int)Math.Round(320*scale),height=Math.Min((int)Math.Round(40*scale),r.Bottom-r.Top-4);
+        int width=(int)Math.Round(CardWidth*scale),height=Math.Min((int)Math.Round(40*scale),r.Bottom-r.Top-4);
         if(height<20 || r.Top>=screen.Bottom-3 || r.Bottom<=screen.Top+3) { Program.History?.CardState("taskbar-hidden-or-too-small"); Hide(); return; }
         var handle=Handle; if(handle==IntPtr.Zero) return;
         if(Native.IsFullscreenForeground(screen,handle)) { Program.History?.CardState("hidden-for-fullscreen"); Hide(); return; }
