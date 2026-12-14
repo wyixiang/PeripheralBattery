@@ -51,6 +51,9 @@ internal static class ChargingChecks
             check(ChargeHistoryStore.Load(folder,new(),start).History.Count==0,"future-dated cached history cannot produce an estimate");
             File.WriteAllText(Path.Combine(folder,ChargeHistoryStore.FileName),"broken");
             check(ChargeHistoryStore.Load(folder,new(),start).History.Count==0,"corrupt charge cache does not prevent the widget from starting");
+            File.WriteAllText(Path.Combine(folder,ChargeHistoryStore.FileName),"[null]");
+            bool rejected=false;
+            check(ChargeHistoryStore.Load(folder,new(),start,_=>rejected=true).History.Count==0 && rejected,"null samples cannot prevent startup");
             var blocked=Path.Combine(folder,"blocked"); File.WriteAllText(blocked,"not a directory");
             bool reported=false; ChargeHistoryStore.Save(blocked,persisted,_=>reported=true);
             check(reported,"cache write errors are reported without losing live progress");

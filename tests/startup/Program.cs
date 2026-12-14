@@ -115,6 +115,9 @@ internal static class StartupChecks
             Check(File.Exists(Path.Combine(source,"session.json")),"original packaged evidence is retained");
             var bad=Path.Combine(directory,"corrupt"); Directory.CreateDirectory(bad); File.WriteAllText(Path.Combine(bad,"preferences.json"),"not json");
             Check(AppDataPaths.Import(Path.Combine(directory,"new"),new[]{bad}).Single().Result=="skipped-unreadable","corrupt package settings do not prevent startup");
+            File.WriteAllText(Path.Combine(bad,"preferences.json"),"[]");
+            var empty=Path.Combine(directory,"empty");
+            Check(AppDataPaths.Import(empty,new[]{bad}).Single().Result=="skipped-unreadable" && !File.Exists(Path.Combine(empty,"preferences.json")),"non-object preferences are rejected without blocking startup");
             var location=AppDataPaths.Inspect(destination);
             Check(string.Equals(location.ActualDirectory,Path.GetFullPath(destination),StringComparison.OrdinalIgnoreCase),"diagnostics resolve actual opened file location");
             Check(!AppDataPaths.LocalRoot.Contains("\\Packages\\",StringComparison.OrdinalIgnoreCase),"canonical LocalAppData is outside package cache");

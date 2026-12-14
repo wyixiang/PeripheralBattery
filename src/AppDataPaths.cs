@@ -40,7 +40,7 @@ internal static class AppDataPaths
                     if(name.EndsWith(".json",StringComparison.Ordinal))
                     {
                         using var json=JsonDocument.Parse(File.ReadAllText(old));
-                        if(json.RootElement.ValueKind!=JsonValueKind.Object) throw new InvalidDataException();
+                        if(json.RootElement.ValueKind!=JsonValueKind.Object) throw new JsonException();
                     }
                     Directory.CreateDirectory(destination);
                     File.Copy(old,target,false);

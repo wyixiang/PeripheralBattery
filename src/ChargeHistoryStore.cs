@@ -12,7 +12,11 @@ internal static class ChargeHistoryStore
         {
             var path=Path.Combine(folder,FileName);
             if(File.Exists(path) && new FileInfo(path).Length<=MaximumBytes)
-                estimator.Restore(JsonSerializer.Deserialize<ChargingObservation[]>(File.ReadAllText(path))??[],now);
+            {
+                var samples=JsonSerializer.Deserialize<ChargingObservation[]>(File.ReadAllText(path));
+                if(samples is null || samples.Any(s=>s is null)) throw new JsonException();
+                estimator.Restore(samples,now);
+            }
         }
         catch(Exception error) when(error is IOException or UnauthorizedAccessException or JsonException) { onError?.Invoke(error); }
         return estimator;

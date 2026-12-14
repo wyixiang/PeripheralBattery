@@ -13,19 +13,8 @@ internal sealed class Preferences
     internal static string FilePath => Path.Combine(Folder,"preferences.json");
     internal static Preferences Load()
     {
-        var source=FilePath;
-        if(!File.Exists(source))
-        {
-            var legacy=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MouseBattery","preferences.json");
-            if(File.Exists(legacy))
-            {
-                source=legacy;
-                try { Directory.CreateDirectory(Folder); File.Copy(legacy,FilePath,false); source=FilePath; }
-                catch(IOException) { }
-                catch(UnauthorizedAccessException) { }
-            }
-        }
-        try { return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(source))??new(); }
+        // Program already imports validated legacy settings before creating the widget.
+        try { return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FilePath))??new(); }
         catch { return new(); }
     }
     internal void Save()
