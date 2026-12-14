@@ -122,6 +122,8 @@ internal sealed class WidgetContext : IDisposable
     internal void ShowDetails()
     {
         if(IsQuitting) return;
+        // With no tray icon, reopening the app must restore the user's only settings entry.
+        if(!Settings.Visible) Change(s=>s.Visible=true);
         Program.History?.Note("details-opened");
         if(details is { CanUse:true }) { details.WindowState=System.Windows.WindowState.Normal; details.Show(); details.Activate(); return; }
         if(details is { IsClosing:true }) return;
@@ -174,7 +176,13 @@ internal sealed class WidgetContext : IDisposable
         SystemEvents.DisplaySettingsChanged-=DisplaysChanged; SystemEvents.PowerModeChanged-=PowerChanged;
         foreach(var wait in waits) wait.Unregister(null);
         foreach(var signal in events) signal.Dispose();
-        if(menu is not null) menu.IsOpen=false;
+        // Release popup capture while WPF input services are still alive. Deferring
+        // it to HWND teardown can leave the dispatcher waiting on the pen thread.
+        if(menu is not null)
+        {
+            if(menu.IsMouseCaptureWithin) System.Windows.Input.Mouse.Capture(null);
+            menu.IsOpen=false;
+        }
         if(details is { IsDisposed:false }) details.Close();
         if(!Dock.IsDisposed) Dock.Close();
         Program.History?.MarkCleanupComplete();

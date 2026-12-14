@@ -102,7 +102,8 @@ internal static class Program
         app.Exit+=(_,e)=>History.ObserveExit(e.ApplicationExitCode);
         using(context=new WidgetContext(args.Contains("--inspect-ui")))
         {
-            if(args.Contains("--details")) UiDispatch.Post(app.Dispatcher,()=>!context.IsQuitting,context.ShowDetails);
+            if(args.Contains("--menu")) UiDispatch.Post(app.Dispatcher,()=>!context.IsQuitting,context.ShowMenu);
+            else if(args.Contains("--details")) UiDispatch.Post(app.Dispatcher,()=>!context.IsQuitting,context.ShowDetails);
             History.Note("ready","任务栏卡片与刷新器已创建");
             try { app.Run(); }
             finally { context.BeginStopping(); }
