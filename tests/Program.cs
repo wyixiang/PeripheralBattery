@@ -82,6 +82,14 @@ try
     var time=DateTimeOffset.Parse("2026-11-10T14:00:00+08:00");
     RunSnapshot ReadSnapshot()=>System.Text.Json.JsonSerializer.Deserialize<RunSnapshot>(File.ReadAllText(Path.Combine(journalFolder,"session.json")))!;
     string Events()=>File.ReadAllText(Path.Combine(journalFolder,"lifecycle.jsonl"));
+    var preferencesPath=Path.Combine(journalFolder,"preferences.json");
+    var preferences=new Preferences { Offset=18 };
+    Check(preferences.SaveTo(preferencesPath),"initial settings save");
+    var saved=File.ReadAllText(preferencesPath);
+    preferences.Offset=51;
+    using(var held=File.Open(preferencesPath,FileMode.Open,FileAccess.Read,FileShare.Read))
+        Check(!preferences.SaveTo(preferencesPath) && File.ReadAllText(preferencesPath)==saved,"a locked preference file retains the previous settings without crashing");
+    Check(preferences.SaveTo(preferencesPath) && System.Text.Json.JsonSerializer.Deserialize<Preferences>(File.ReadAllText(preferencesPath))?.Offset==51,"settings can be updated once the lock clears");
     var journal=new RunHistory(journalFolder,"test",()=>time);
     journal.RecordStartup(new LaunchEnvironment(null,false,null),new DataLocation(journalFolder,journalFolder));
     Check(ReadSnapshot().Phase=="running" && journal.Previous is null && ReadSnapshot().Launch?.InJob==false && ReadSnapshot().DataLocation?.ActualDirectory==journalFolder,"first run records startup with actual launch and storage diagnostics");

@@ -17,9 +17,21 @@ internal sealed class Preferences
         try { return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FilePath))??new(); }
         catch { return new(); }
     }
-    internal void Save()
+    internal void Save()=>SaveTo(FilePath);
+    internal bool SaveTo(string path)
     {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(FilePath,JsonSerializer.Serialize(this,new JsonSerializerOptions { WriteIndented=true }));
+        var temp=path+".tmp";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(temp,JsonSerializer.Serialize(this,new JsonSerializerOptions { WriteIndented=true }));
+            File.Move(temp,path,true);
+            return true;
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Preferences save failed: {0}",e.GetType().Name);
+            return false;
+        }
     }
 }

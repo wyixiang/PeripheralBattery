@@ -108,7 +108,7 @@ internal sealed class WidgetContext : IDisposable
                     Directory.CreateDirectory(Preferences.Folder);
                     File.WriteAllText(Path.Combine(Preferences.Folder,"status.json"),JsonSerializer.Serialize(new { State,Error,KeyboardState,KeyboardError,MouseCharge,Busy,Time=DateTimeOffset.Now },new JsonSerializerOptions { WriteIndented=true }));
                 }
-                catch(IOException) { }
+                catch(Exception e) when(e is IOException or UnauthorizedAccessException) { Log(e); }
             }
         }
     }
