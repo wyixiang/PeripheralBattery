@@ -3,7 +3,7 @@ namespace PeripheralBattery;
 internal static class Native
 {
     [StructLayout(LayoutKind.Sequential)] internal struct Rect { public int Left,Top,Right,Bottom; }
-    [DllImport("user32.dll",CharSet=CharSet.Unicode)] internal static extern IntPtr FindWindow(string className,string? title);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] internal static extern IntPtr FindWindow(string? className,string? title);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string className,string? title);
     internal static IEnumerable<IntPtr> Taskbars()
     {
@@ -11,6 +11,19 @@ internal static class Native
         var next=IntPtr.Zero; while((next=FindWindowEx(IntPtr.Zero,next,"Shell_SecondaryTrayWnd",null))!=IntPtr.Zero) yield return next;
     }
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr window,out Rect rect);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+    static readonly string[] AiCardTitles=["AI 用量 · 任务栏","Codex 任务栏额度"];
+    internal static Rectangle? AiCardOn(Rectangle bar)
+    {
+        foreach(var title in AiCardTitles)
+        {
+            var window=FindWindow(null,title);
+            if(window==IntPtr.Zero || !IsWindowVisible(window) || !GetWindowRect(window,out var rect)) continue;
+            var bounds=Rectangle.FromLTRB(rect.Left,rect.Top,rect.Right,rect.Bottom);
+            if(bounds.Width>0 && bounds.Height>0 && bar.Contains(bounds)) return bounds;
+        }
+        return null;
+    }
     [DllImport("user32.dll")] internal static extern uint GetDpiForWindow(IntPtr window);
     [DllImport("user32.dll",EntryPoint="GetWindowLongPtrW")] internal static extern IntPtr GetWindowLongPtr(IntPtr window,int index);
     [DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")] internal static extern IntPtr SetWindowLongPtr(IntPtr window,int index,IntPtr value);

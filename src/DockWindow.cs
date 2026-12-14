@@ -10,7 +10,8 @@ internal sealed class DockWindow : GlassWindow
     readonly WidgetContext context;
     readonly MonitorSelection monitor=new();
     Point? press;
-    int startOffset;
+    int dragLeft;
+    CardPlacement placement;
     bool dragged;
     const double BatterySectionWidth=136,WiredSectionWidth=76,DividerWidth=24,HorizontalPadding=11;
     static double SectionWidth(DeviceState? state)=>state?.IsWired==true?WiredSectionWidth:BatterySectionWidth;
@@ -26,14 +27,14 @@ internal sealed class DockWindow : GlassWindow
         Title="外设电量"; Width=CardWidth; Height=40; ShowActivated=false; ShowInTaskbar=false;
         Surface.CornerRadius=new W.CornerRadius(9);
         SourceInitialized+=(_,_)=>Native.SetWindowLongPtr(Handle,-20,new IntPtr(Native.GetWindowLongPtr(Handle,-20).ToInt64()|0x08000000L));
-        MouseLeftButtonDown+=(_,e)=> { press=System.Windows.Forms.Cursor.Position; startOffset=context.Settings.Offset; dragged=false; CaptureMouse(); e.Handled=true; };
+        MouseLeftButtonDown+=(_,e)=> { press=System.Windows.Forms.Cursor.Position; dragLeft=Bounds.Left; dragged=false; CaptureMouse(); e.Handled=true; };
         MouseMove+=(_,e)=>
         {
-            if(press is not { } p || e.LeftButton!=I.MouseButtonState.Pressed || context.Settings.Locked) return;
+            if(press is not { } p || e.LeftButton!=I.MouseButtonState.Pressed || context.Settings.Locked || placement.Scale<=0) return;
             int delta=System.Windows.Forms.Cursor.Position.X-p.X;
             if(!dragged && Math.Abs(delta)<5) return;
             dragged=true;
-            context.Settings.Offset=startOffset+(int)Math.Round(delta/(Math.Max(96,Native.GetDpiForWindow(Handle))/96.0));
+            context.Settings.Offset=placement.OffsetFor(dragLeft+delta);
             DockToTaskbar();
         };
         MouseLeftButtonUp+=(_,e)=>
@@ -151,11 +152,9 @@ internal sealed class DockWindow : GlassWindow
         if(height<20 || r.Top>=screen.Bottom-3 || r.Bottom<=screen.Top+3) { Program.History?.CardState("taskbar-hidden-or-too-small"); Hide(); return; }
         var handle=Handle; if(handle==IntPtr.Zero) return;
         if(Native.IsFullscreenForeground(screen,handle)) { Program.History?.CardState("hidden-for-fullscreen"); Hide(); return; }
-        // Sit immediately to the left of the AI widget when it is on the same taskbar.
-        int anchor=(int)Math.Round((r.Right-r.Left)*.16)-width-(int)Math.Round(8*scale);
-        var ai=Native.FindWindow(null!,"Codex 任务栏额度");
-        if(ai!=IntPtr.Zero && Native.GetWindowRect(ai,out var a) && a.Top>=r.Top && a.Bottom<=r.Bottom) anchor=a.Left-r.Left-width-(int)Math.Round(8*scale);
-        int x=r.Left+Math.Clamp(anchor+(int)Math.Round(context.Settings.Offset*scale),8,Math.Max(8,r.Right-r.Left-width-(int)Math.Round(96*scale)));
+        var bar=Rectangle.FromLTRB(r.Left,r.Top,r.Right,r.Bottom);
+        placement=CardPlacement.Create(bar,width,scale,Native.AiCardOn(bar));
+        int x=placement.Left(context.Settings.Offset);
         int y=r.Top+(r.Bottom-r.Top-height)/2;
         Native.SetWindowPos(handle,new IntPtr(-1),x,y,width,height,0x0250);
         if(!IsVisible && CanRestore) Show();

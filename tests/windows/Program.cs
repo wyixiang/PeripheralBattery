@@ -22,6 +22,18 @@ internal static class Program
     [STAThread] static void Main(string[] args)
     {
         if(args.Length==2 && args[0]=="--render-previews") { ChargingPreview.Render(args[1]); return; }
+        var bar=new Rectangle(-1920,1032,1920,48);
+        var ai=new Rectangle(-1200,1034,186,44);
+        var left=CardPlacement.Create(bar,260,1,ai);
+        Check(left.Left(0)==ai.Left-260-8,"same-screen AI card anchors the default position on a negative-coordinate display");
+        var adjacent=CardPlacement.Create(bar,260,1,new Rectangle(400,1034,186,44));
+        Check(adjacent==CardPlacement.Create(bar,260,1,null),"a card at the same height on another screen is ignored");
+        var nearEdge=new Rectangle(bar.Left+12,1034,186,44);
+        Check(CardPlacement.Create(bar,260,1,nearEdge).Left(0)==nearEdge.Right+8,"use the other side if the AI card is at the left edge");
+        var scaled=CardPlacement.Create(bar,390,1.5,ai);
+        Check(scaled.Left(10)==ai.Left-390-12+15,"gap and manual offsets scale with the taskbar");
+        int edge=scaled.Left(int.MinValue);
+        Check(scaled.Left(scaled.OffsetFor(edge+30))==edge+30,"an out-of-range preference does not trap the card at the edge");
         var app=new W.Application { ShutdownMode=W.ShutdownMode.OnExplicitShutdown };
         bool asyncComplete=false,wpfContext=false; int before=0,after=0;
         UiDispatch.Post(app.Dispatcher,()=>true,async ()=> { before=Environment.CurrentManagedThreadId; wpfContext=SynchronizationContext.Current is DispatcherSynchronizationContext; await Task.Run(()=>Thread.Sleep(20)); after=Environment.CurrentManagedThreadId; asyncComplete=true; });
